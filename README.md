@@ -149,6 +149,53 @@ import * as dataPatch from 'css-tree/definition-syntax-data-patch';
 import * as utils from 'css-tree/utils';
 ```
 
+### Streaming tokenizer
+
+Besides the whole-input `tokenize(source, onToken)`, the tokenizer entry
+exports a chunk-fed `StreamingTokenizer` for lexical streams that are cut at
+arbitrary positions (network segments, editor deltas, piped input):
+
+```js
+import { StreamingTokenizer, tokenizeChunks } from 'css-tree/tokenizer';
+
+const lexer = new StreamingTokenizer({
+    onToken(token) {
+        // token: { index, type, name, start, end, text } — global offsets
+    },
+    onDiagnostic(error) {
+        // error: { code, offset, tokenStart, tokenEnd, tokenIndex, type, name }
+        // e.g. { code: 'bad-url-invalid-escape', offset: 161, ... }
+    }
+});
+
+for (const chunk of chunks) {
+    lexer.feed(chunk);   // string or Uint8Array/Buffer (UTF-8 stream decoded)
+}
+lexer.end();             // terminal EOF flush
+console.log(lexer.tokens, lexer.errors, lexer.firstError);
+
+// One-shot helper over an iterable of chunks:
+const { tokens, errors, firstError } = tokenizeChunks(chunks);
+```
+
+A comment, string or URL truncated inside a segment is held as one in-flight
+token and re-lexed with the following segment; no half token is ever
+published, and every emitted type/range equals `tokenize(fullSource)` for any
+cut pattern, including one-character cuts. Parse errors (bad escape, raw
+newline in a string, bad URL) keep their precise global first-error offset and
+recovery continues at the next token boundary. Every instance is independent
+(no shared cache or request state).
+
+The fixed sample, the hand-anchored independent lexer table, the exhaustive
+cut matrix and repeated fresh-process checks live under
+`lib/tokenizer/stream-fixed-sample.js`,
+`lib/tokenizer/stream-independent-lexer.js` and
+`lib/tokenizer/stream-verify.js`; run the acceptance gate with:
+
+```bash
+npm run verify:tokenizer-stream -- --rounds=6 --processes=4
+```
+
 ### Using in a browser
 
 Bundles are available for use in a browser:

@@ -96,6 +96,7 @@
     "test": "mocha lib/__tests --require lib/__tests/helpers/setup.js --reporter progress",
     "test:cjs": "mocha cjs/__tests --require lib/__tests/helpers/setup.js --reporter progress",
     "test:dist": "mocha dist/__tests --reporter progress",
+    "verify:tokenizer-stream": "node scripts/verify-tokenizer-stream.js",
     "coverage": "c8 --exclude lib/__tests --reporter=lcovonly npm test",
     "prepublishOnly": "npm run lint-and-test && npm run build-and-test"
   },
