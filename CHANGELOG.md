@@ -1,3 +1,7 @@
+## next
+
+- Added `comments` option to `parse()`: when set to `true`, comments are retained as `Comment` nodes in the ordered `children` of stylesheets, blocks and declaration lists, so a `parse()` -> `generate()` -> `parse()` round trip preserves original comments and their position relative to declarations, rules and at-rules. The default `false` keeps the previous AST shape (ordinary comments are skipped; top-level exclamation comments such as `/*! license */` are still kept)
+
 ## 3.2.0 (March 4, 2026)
 
 - Added `"sideEffects": false` in `package.json`

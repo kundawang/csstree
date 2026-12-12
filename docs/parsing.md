@@ -1,6 +1,6 @@
 # Parsing CSS into AST
 
-> NOTE: Currently, parser omits redundant separators, spaces and comments (except exclamation comments, i.e. `/*! comment */`) on AST build.
+> NOTE: By default, parser omits redundant separators, spaces and comments (except exclamation comments, i.e. `/*! comment */`, on the top level) on AST build. Pass `comments: true` to keep every comment as a `Comment` node in source order, which makes a `parse` -> `generate` -> `parse` round trip preserve comments.
 
 ## parse(source[, options])
 
@@ -26,6 +26,7 @@ Options (optional):
 - [context](#context)
 - [atrule](#atrule)
 - [positions](#positions)
+- [comments](#comments)
 - [onComment](#oncomment)
 - [onToken](#ontoken)
 - [onParseError](#onparseerror)
@@ -75,6 +76,30 @@ Type: `boolean`
 Default: `false`
 
 Specify to store locations of node content in original source. Location is storing as `loc` field of nodes. `loc` property is always `null` when this option is `false`. See structure of [`loc`](ast.md#loc) in AST format description.
+
+### comments
+
+Type: `boolean`
+Default: `false`
+
+Keep comments as [`Comment`](ast.md#comment) nodes in the ordered `children` of `StyleSheet`, `Block` and `DeclarationList` nodes instead of skipping them. The default `false` preserves the historical AST shape (ordinary comments are omitted; only top-level exclamation comments such as `/*! license */` are kept).
+
+With `comments: true`, comments survive a structural round trip:
+
+```js
+import { parse, generate } from 'css-tree';
+
+const css = '/* header */ .a { /* inside */ color: red; }';
+const ast = parse(css, { comments: true });
+
+generate(ast);
+// /* header */.a{/* inside */color:red}
+
+parse(generate(ast), { comments: true });
+// the same ordered Comment nodes as in `ast`
+```
+
+Comments that appear inside a declaration value or a selector sequence are still consumed as separators (use the [`onComment`](#oncomment) callback to observe every comment token regardless of this option).
 
 ### onParseError
 
