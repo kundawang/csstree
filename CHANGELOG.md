@@ -1,6 +1,7 @@
 ## next
 
 - Fixed parsing of nested function in a group in definition syntax (#358)
+- Fixed transactional parsing of definition syntax: a failure in a nested function, group, multiplier range or type range rolls the scanner back to the term's start boundary and never publishes a half-built tree; fixed incorrect error offsets for unexpected and trailing combinators (`scanner.pos -= prevTokenPos` and offset 1 regardless of the actual position); a failed lazy syntax parse no longer freezes a half-initialised lexer descriptor and can be retried from a clean boundary
 
 ## 3.2.0 (March 4, 2026)
 
