@@ -134,6 +134,22 @@ console.log(matchResult.getTrace(ast.children.first));
 //   { type: 'Keyword', name: 'red' } ]
 ```
 
+### Bounded declaration budgets
+
+Services parsing untrusted stylesheets can cap the number of declarations accepted inside a single rule block while parsing. The counter is checked at every declaration checkpoint, so an ultra-wide rule is rejected at the boundary rather than after constructing all of its declarations. Documents within the limit produce an AST identical to an unbounded parse (positions and generation included); the over-limit document throws a located `SyntaxError` with `code: 'DECLARATION_BUDGET_EXCEEDED'` and publishes no partial tree. The budget is per `parse()` call and per block, so the next request starts from zero.
+
+```js
+import { parse, generate, MAX_DECLARATIONS, boundedParse } from 'css-tree';
+
+// Fixed supported policy: at most 4096 declarations per rule block.
+const ast = parse(css, { positions: true, maxDeclarations: MAX_DECLARATIONS });
+
+// Status-oriented alternative: 'complete' | 'stopped' | 'failed'.
+const result = boundedParse(css); // defaults to maxDeclarations: 4096
+```
+
+Omitting `maxDeclarations` keeps the historical unlimited behavior. See [`docs/parsing.md`](docs/parsing.md#maxdeclarations) for details and run `npm run test:bounded` for the repeatable fixed-sample acceptance gate (8192 safe declarations plus a following independent rule; boundary AST parity and cross-request recovery).
+
 ### Exports
 
 Is it possible to import just a needed part of library like a parser or a walker. That's might useful for loading time or bundle size optimisations. 

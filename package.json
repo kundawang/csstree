@@ -97,6 +97,7 @@
     "test:cjs": "mocha cjs/__tests --require lib/__tests/helpers/setup.js --reporter progress",
     "test:dist": "mocha dist/__tests --reporter progress",
     "coverage": "c8 --exclude lib/__tests --reporter=lcovonly npm test",
+    "test:bounded": "node scripts/verify-bounded-declarations.js",
     "prepublishOnly": "npm run lint-and-test && npm run build-and-test"
   },
   "dependencies": {

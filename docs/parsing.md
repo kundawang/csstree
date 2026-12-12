@@ -37,6 +37,7 @@ Options (optional):
 - [parseRulePrelude](#parseruleprelude)
 - [parseValue](#parsevalue)
 - [parseCustomProperty](#parsecustomproperty)
+- [maxDeclarations](#maxdeclarations)
 
 <!-- /MarkdownTOC -->
 
@@ -320,3 +321,41 @@ csstree.parse('--custom: #aabbcc', {
 //     }
 // }
 ```
+
+### maxDeclarations
+
+Type: `number` (non-negative integer) or `Infinity`  
+Default: `Infinity` (unlimited, historical behavior)
+
+Sets a per-rule-block (per declaration fragment) budget while parsing one document. The counter is checked at the start of every declaration, before its property and value nodes are constructed, so an ultra-wide rule is stopped at the boundary instead of building all of its declarations first. Documents at or below the limit produce an AST identical to an unbounded parse, including locations and generated output.
+
+When the next declaration would exceed the limit, `parse()` throws a [`SyntaxError`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/SyntaxError) with `error.code === 'DECLARATION_BUDGET_EXCEEDED'`, a located `offset`/`line`/`column` pointing at the first over-limit declaration, and an `error.budget` snapshot (`limit`, `fragmentOrdinal`, `acceptedInFragment`, `documentCount`, `blockDepth`). The error is not treated as a recoverable syntax error, so no partial tree is returned or published. The budget is created fresh for every `parse()` call and each block starts a new fragment; a rejected document never carries its count or a half-built parent into the next request.
+
+`csstree.MAX_DECLARATIONS` is the supported fixed policy of `4096` declarations per rule block; a fixed sample of `8192` safe declarations is therefore rejected at declaration `#4097` (offset `40962` on a single-line `a{` + `color:red;` sample). Aliases `declarationLimit` and `maxDeclarationCount` are accepted. The status-oriented `boundedParse(source, options)` wrapper returns `{ status: 'complete' | 'stopped' | 'failed', ast, error, budget }` and defaults to the `MAX_DECLARATIONS` policy.
+
+```js
+import { parse, generate, MAX_DECLARATIONS, boundedParse } from 'css-tree';
+
+// Server-style per-document request with the fixed 4096 budget.
+try {
+    const ast = parse(css, { positions: true, maxDeclarations: MAX_DECLARATIONS });
+    return { ok: true, css: generate(ast) };
+} catch (error) {
+    if (error.code === 'DECLARATION_BUDGET_EXCEEDED') {
+        // error.offset / error.line / error.column locate the checkpoint;
+        // only this document is rejected, the next request starts at zero.
+        return { ok: false, status: 'stopped', error };
+    }
+    throw error;
+}
+
+// Or use the explicit status envelope (never throws for parse outcomes).
+const result = boundedParse(css); // defaults to maxDeclarations: 4096
+if (result.status === 'complete') {
+    console.log(result.declarations, generate(result.ast));
+} else if (result.status === 'stopped') {
+    console.log('stopped at', result.error.offset, result.budget.fragmentOrdinal);
+}
+```
+
+The repeatable fixed-sample acceptance gate for this behavior is `npm run test:bounded` (`scripts/verify-bounded-declarations.js`); the mocha coverage lives in `lib/__tests/bounded-declarations.js`.
